@@ -1,7 +1,17 @@
 #include <glad/gl.h>
-#include <SDL3/SDL_init.h>
-#include <SDL3/SDL_video.h>
 #include <SDL3/SDL.h>
+
+bool SDLCALL on_window_resize(void *userdata, SDL_Event *event)
+{
+    (void) userdata;
+    switch (event->type)
+        {
+        case SDL_EVENT_WINDOW_RESIZED:
+            glViewport(0, 0, event->window.data1, event->window.data2);
+        }
+
+    return true;
+}
 
 int main()
 {
@@ -36,7 +46,7 @@ int main()
     SDL_GLContext gl_context { SDL_GL_CreateContext(window) };
     if (!gl_context)
         {
-            SDL_Log("SDL_GL_CreateContext failed: %s", SDL_GetError);
+            SDL_Log("SDL_GL_CreateContext failed: %s", SDL_GetError());
             SDL_DestroyWindow(window);
             SDL_Quit();
             return 1;
