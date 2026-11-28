@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.3.4)
 
 project(3dvicab
     VERSION 0.1.0
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 include(CheckIPOSupported)
@@ -30,6 +30,7 @@ target_sources(${PROJECT_NAME}
 )
 
 find_package(Threads REQUIRED)
+find_package(OpenGL REQUIRED)
 
 add_library(SDL3::SDL3-static STATIC IMPORTED)
 set_target_properties(SDL3::SDL3-static PROPERTIES
@@ -43,10 +44,18 @@ target_link_libraries(SDL3::SDL3-static INTERFACE
                                         m
 )
 
+add_library(glad STATIC
+                 src/gl.c
+)
+
+target_include_directories(glad PUBLIC
+                                "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
 target_compile_options(${PROJECT_NAME} PRIVATE
                                       -Wall
                                       -Wextra
                                       -Wpedantic
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3-static)
+target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3-static glad OpenGL::GL)
