@@ -6,6 +6,7 @@ project(3dvicab
 )
 
 include(CheckIPOSupported)
+include(FetchContent)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -53,10 +54,54 @@ target_include_directories(glad PUBLIC
                                 "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY	https://github.com/g-truc/glm.git
+    GIT_TAG 	b0e55baf64eba25ede586abae35516b4af34f3a7
+)
+
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(glm)
+
+FetchContent_Declare(
+    stb_image
+    URL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h
+    DOWNLOAD_NO_EXTRACT TRUE
+    SYSTEM # Marks fetched directory contents as SYSTEM
+)
+FetchContent_MakeAvailable(stb_image)
+
+set(STB_IMAGE_IMPL "${CMAKE_CURRENT_BINARY_DIR}/stb_image_impl.c")
+file(CONFIGURE
+    OUTPUT "${STB_IMAGE_IMPL}"
+    CONTENT "#define STB_IMAGE_IMPLEMENTATION\n#include \"stb_image.h\"\n"
+    @ONLY
+)
+
+add_library(stb_image STATIC)
+add_library(stb::image ALIAS stb_image)
+
+target_sources(stb_image
+    PRIVATE
+        "${STB_IMAGE_IMPL}"
+    PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS "${stb_image_SOURCE_DIR}"
+        FILES "${stb_image_SOURCE_DIR}/stb_image.h"
+)
+
+set_target_properties(stb_image PROPERTIES
+    SYSTEM ON
+    VERIFY_INTERFACE_HEADER_SETS ON
+)
+
+target_link_libraries(stb_image PRIVATE m)
+
 target_compile_options(${PROJECT_NAME} PRIVATE
                                       -Wall
                                       -Wextra
                                       -Wpedantic
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3-static glad OpenGL::GL)
+target_link_options(${PROJECT_NAME} PRIVATE -static-libgcc -static-libstdc++)   
+target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm glad SDL3::SDL3-static stb::image)
