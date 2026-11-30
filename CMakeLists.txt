@@ -26,6 +26,9 @@ target_sources(${PROJECT_NAME}
     PRIVATE
         src/main.cpp
         src/renderer.cpp
+        src/mesh.cpp
+        src/shader.cpp
+        src/texture.cpp
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS include
@@ -62,6 +65,21 @@ FetchContent_Declare(
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(glm)
+
+FetchContent_Declare(
+    assimp
+    GIT_REPOSITORY https://github.com/assimp/assimp.git
+    GIT_TAG        v6.0.6 # Pin to a release tag
+    GIT_SHALLOW    TRUE
+    SYSTEM
+)
+
+set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
+set(ASSIMP_WARNINGS_AS_ERRORS OFF)
+FetchContent_MakeAvailable(assimp)
+
 
 FetchContent_Declare(
     stb_image
@@ -101,7 +119,8 @@ target_compile_options(${PROJECT_NAME} PRIVATE
                                       -Wall
                                       -Wextra
                                       -Wpedantic
+                                      -ggdb
 )
 
 target_link_options(${PROJECT_NAME} PRIVATE -static-libgcc -static-libstdc++)   
-target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm glad SDL3::SDL3-static stb::image)
+target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm glad SDL3::SDL3-static stb::image assimp::assimp)

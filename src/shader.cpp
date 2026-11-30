@@ -16,7 +16,7 @@ std::string read_text_file(const std::string& path) {
     return output;
 }
 
-Shader::Shader(const std::string& vertex_path, std::string& fragment_path) {
+Shader::Shader(const std::string& vertex_path, const std::string& fragment_path) {
     std::string vert_src { read_text_file(vertex_path) };
     std::string frag_src { read_text_file(fragment_path) };
 
@@ -57,7 +57,7 @@ Shader::Shader(const std::string& vertex_path, std::string& fragment_path) {
     glDeleteShader(frag_shader);
 }
 
-Shader::~Shader()
+void Shader::destroy()
 {
     SDL_Log("Destroying shade %d", id);
     glDeleteProgram(id);

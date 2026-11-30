@@ -8,7 +8,7 @@ struct Shader
 {
     unsigned int id;
 
-    Shader(const std::string& vertex_path, std::string& fragment_path);
-    ~Shader();
+    Shader(const std::string& vertex_path, const std::string& fragment_path);
+    void destroy();
     int compile_shader(const char* src, GLenum shader_type);
 };
