@@ -91,8 +91,8 @@ int main()
 
     aiNode *n = scene->mRootNode;
     processMesh(&object, n, scene);
-    std::cout << "Model size: mib"
-              << (sizeof(Vertex) * object.vertices.size() >> 20) << std::endl;
+    std::cout << "Model size: "
+              << (sizeof(Vertex) * object.vertices.size() >> 20) << " mib" << std::endl;
     object.load_data_gpu();
 
     Texture tex1 = Texture("./resources/backpack/diffuse.jpg");
@@ -112,7 +112,7 @@ int main()
     };
     Matrices ma = {glm::mat4{1.0f}, glm::mat4{1.0f}, glm::mat4{1.0f}};
     ma.view = glm::lookAt(
-                          glm::vec3(0.0f, 0.0f, 6.0f),
+                          glm::vec3(0.0f, 0.0f, -6.0f),
                           glm::vec3(0.0f, 0.0f, 0.0f),
                           glm::vec3(0.0f, 1.0f, 0.0f)
                          );
@@ -127,6 +127,7 @@ int main()
     bool run {true};
     SDL_Event e;
     glUseProgram(shader.id);
+    glEnable(GL_DEPTH_TEST);
 
     glm::vec3 t {0.0f, 0.0f, 0.0f};
     
@@ -143,7 +144,7 @@ int main()
                         {
                             if (e.key.key == SDLK_S)
                                 {
-                                    t += glm::vec3{0.0f, 0.0f, -0.1f};
+                                    t += glm::vec3{0.0f, 0.0f, -0.01f};
                                 }
                             if (e.key.key == SDLK_W)
                                 {
@@ -157,13 +158,18 @@ int main()
                                 {
                                     t += glm::vec3{-0.1f, 0.0f, 0.0f};
                                 }
+                            if (e.key.key == SDLK_ESCAPE)
+                                {
+                                    run = false;
+                                }
                         }
                     
                 }
             ma = {projection, glm::mat4{1.0f}, glm::mat4{1.0f}};
+            //ma.projection = projection;
             ma.view = glm::translate(ma.view, t);
             ma.model = glm::rotate(
-                                   ma.model, 1.0f, glm::vec3(1.0f, 0.0f, 0.0f));
+                                   ma.model, 0.0f, glm::vec3(1.0f, 0.0f, 0.0f));
             glNamedBufferSubData(matUBO, 0, sizeof(Matrices), &ma);
             GLuint blockIndex = glGetProgramResourceIndex(shader.id,
                                                           GL_UNIFORM_BLOCK, "MatrixBlock");
@@ -172,7 +178,7 @@ int main()
             glBindBufferBase(GL_UNIFORM_BUFFER, blockIndex, matUBO);
 
             glClearColor(0.11f, 0.14f, 0.18f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             
             object.draw();
