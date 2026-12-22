@@ -12,6 +12,7 @@
 #include "shader.hpp"
 #include "mesh.hpp"
 #include "texture.hpp"
+#include "camera.hpp"
 #include <iostream>
 
 
@@ -110,12 +111,9 @@ int main()
         Matrices(glm::mat4 p, glm::mat4 v, glm::mat4 m)
             : projection(p), view(v), model(m){};
     };
-    Matrices ma = {glm::mat4{1.0f}, glm::mat4{1.0f}, glm::mat4{1.0f}};
-    ma.view = glm::lookAt(
-                          glm::vec3(0.0f, 0.0f, -6.0f),
-                          glm::vec3(0.0f, 0.0f, 0.0f),
-                          glm::vec3(0.0f, 1.0f, 0.0f)
-                         );
+
+    Camera cam = Camera(glm::vec3 { 0.0f, 0.0f, 3.0f });
+    Matrices ma = Matrices( glm::mat4 {1.0f}, glm::lookAt(cam.pos, cam.pos + cam.front, cam.up), glm::mat4 {1.0f} );
     glCreateBuffers(1, &matUBO);
     glNamedBufferData(matUBO, sizeof(Matrices), &ma, GL_DYNAMIC_DRAW);
 
@@ -127,9 +125,6 @@ int main()
     bool run {true};
     SDL_Event e;
     glUseProgram(shader.id);
-
-    glm::vec3 t {0.0f, 0.0f, 0.0f};
-    
     
     while(run)
         {
@@ -143,19 +138,19 @@ int main()
                         {
                             if (e.key.key == SDLK_S)
                                 {
-                                    t += glm::vec3{0.0f, 0.0f, -0.3f};
+                                    cam.pos += glm::vec3{0.0f, 0.0f, 0.3f};
                                 }
                             if (e.key.key == SDLK_W)
                                 {
-                                    t += glm::vec3{0.0f, 0.0f, 0.3f};
+                                    cam.pos += glm::vec3{0.0f, 0.0f, -0.3f};
                                 }
                             if (e.key.key == SDLK_A)
                                 {
-                                    t += glm::vec3{0.3f, 0.0f, 0.0f};
+                                    cam.pos += glm::vec3{-0.3f, 0.0f, 0.0f};
                                 }
                             if (e.key.key == SDLK_D)
                                 {
-                                    t += glm::vec3{-0.3f, 0.0f, 0.0f};
+                                    cam.pos += glm::vec3{0.3f, 0.0f, 0.0f};
                                 }
                             if (e.key.key == SDLK_ESCAPE)
                                 {
@@ -165,10 +160,13 @@ int main()
                     
                 }
             ma = {projection, glm::mat4{1.0f}, glm::mat4{1.0f}};
-            //ma.projection = projection;
-            ma.view = glm::translate(ma.view, t);
-            ma.model = glm::rotate(
-                                   ma.model, 0.0f, glm::vec3(1.0f, 0.0f, 0.0f));
+            ma.projection = glm::perspective(glm::radians(cam.zoom),
+                                             static_cast<float>(width) / static_cast<float>(height),
+                                             0.1f, 100.0f
+                                            );
+            ma.view = cam.get_view_matrix();
+            ma.model = glm::mat4(1.0f);
+            
             glNamedBufferSubData(matUBO, 0, sizeof(Matrices), &ma);
             GLuint blockIndex = glGetProgramResourceIndex(shader.id,
                                                           GL_UNIFORM_BLOCK, "MatrixBlock");
@@ -182,7 +180,6 @@ int main()
             
             object.draw();
             SDL_GL_SwapWindow(r.window);
-            //r.render();
         }
 
     object.destroy();

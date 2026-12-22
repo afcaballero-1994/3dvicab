@@ -1,4 +1,5 @@
 #include "camera.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #include "glm/trigonometric.hpp"
 
 
@@ -27,4 +28,9 @@ void Camera::update_camera_vectors()
 
     right = glm::normalize(glm::cross(front, world_up));
     up = glm::normalize(glm::cross(right, front));
+}
+
+glm::mat4 Camera::get_view_matrix()
+{
+    return glm::lookAt(pos, pos + front, up);
 }
