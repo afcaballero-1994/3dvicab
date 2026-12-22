@@ -24,7 +24,7 @@ Texture::Texture(char const *filename, const std::string &type) {
 
     } else {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Not able to load texture: %s type: %s\n", filename, type.c_str());
-        exit(1);
+        return;
     }
 }
 

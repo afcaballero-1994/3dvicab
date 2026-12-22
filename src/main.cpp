@@ -127,7 +127,6 @@ int main()
     bool run {true};
     SDL_Event e;
     glUseProgram(shader.id);
-    glEnable(GL_DEPTH_TEST);
 
     glm::vec3 t {0.0f, 0.0f, 0.0f};
     
@@ -144,19 +143,19 @@ int main()
                         {
                             if (e.key.key == SDLK_S)
                                 {
-                                    t += glm::vec3{0.0f, 0.0f, -0.01f};
+                                    t += glm::vec3{0.0f, 0.0f, -0.3f};
                                 }
                             if (e.key.key == SDLK_W)
                                 {
-                                    t += glm::vec3{0.0f, 0.0f, 0.1f};
+                                    t += glm::vec3{0.0f, 0.0f, 0.3f};
                                 }
                             if (e.key.key == SDLK_A)
                                 {
-                                    t += glm::vec3{0.1f, 0.0f, 0.0f};
+                                    t += glm::vec3{0.3f, 0.0f, 0.0f};
                                 }
                             if (e.key.key == SDLK_D)
                                 {
-                                    t += glm::vec3{-0.1f, 0.0f, 0.0f};
+                                    t += glm::vec3{-0.3f, 0.0f, 0.0f};
                                 }
                             if (e.key.key == SDLK_ESCAPE)
                                 {
