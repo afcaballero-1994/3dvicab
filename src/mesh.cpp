@@ -1,5 +1,6 @@
 #include "mesh.hpp"
 #include <glad/gl.h>
+#include <iostream>
 
 Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
                const glm::vec3 &norm,
@@ -12,8 +13,66 @@ Mesh::Mesh(const int numVAO, const int numVBO) : numVAO(numVAO), numVBO(numVBO)
     glCreateBuffers(numVBO, &VBO);
 }
 
+void Mesh::process_mesh()
+{
+    Assimp::Importer importer{};
+    const char *pfile = "./resources/backpack/backpack.obj";
+    const aiScene *scene =
+        importer.ReadFile(pfile, aiProcess_Triangulate | aiProcess_FlipUVs |
+                                    aiProcess_GenSmoothNormals);
+    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
+        !scene->mRootNode) {
+        std::cout << "Error::Assimp::" << importer.GetErrorString() << std::endl;
+        return;
+    }
+
+    aiNode *node = scene->mRootNode;
+
+    for (size_t n = 0; n < node->mNumChildren; n++)
+    {
+        aiNode *cur_node = node->mChildren[n];
+        std::cout << "mesh " << cur_node->mNumMeshes << std::endl;
+        for (size_t i = 0; i < cur_node->mNumMeshes; i++)
+        {
+            aiMesh *m = scene->mMeshes[cur_node->mMeshes[i]];
+
+            unsigned long int offset = vertices.size();
+            for (size_t j = 0; j < m->mNumVertices; j++)
+            {
+                glm::vec3 pos, norm;
+                glm::vec2 texcord;
+                pos.x = m->mVertices[j].x;
+                pos.y = m->mVertices[j].y;
+                pos.z = m->mVertices[j].z;
+                norm.x = m->mNormals[j].x;
+                norm.y = m->mNormals[j].y;
+                norm.z = m->mNormals[j].z;
+                if (m->mTextureCoords[0]) {
+                    texcord.x = m->mTextureCoords[0][j].x;
+                    texcord.y = m->mTextureCoords[0][j].y;
+                } else {
+                    texcord = glm::vec2(0.0f, 0.0f);
+                }
+
+                vertices.emplace_back(Vertex{
+                    pos,
+                    glm::vec3(0.0f, 0.0f, 0.0f),norm, texcord});
+            }
+            for (size_t k = 0; k < m->mNumFaces; k++)
+            {
+                aiFace face = m->mFaces[k];
+                for (size_t l = 0; l < face.mNumIndices; l++)
+                {
+                    indices.emplace_back(face.mIndices[l] + offset);
+                }
+            }
+        }
+    }
+}
+
 void Mesh::load_data_gpu()
 {
+    process_mesh();
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
     glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,

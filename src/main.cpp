@@ -3,9 +3,6 @@
 #include <SDL3/SDL_oldnames.h>
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
-#include <assimp/Importer.hpp>
-#include <assimp/postprocess.h>
-#include <assimp/scene.h>
 #include <glm/ext/matrix_transform.hpp> // glm::translate, glm::rotate, glm::scale
 #include <glm/ext/matrix_clip_space.hpp> // glm::perspective
 #include <glm/ext/scalar_constants.hpp> // glm::pi
@@ -13,7 +10,6 @@
 #include "mesh.hpp"
 #include "texture.hpp"
 #include "camera.hpp"
-#include <iostream>
 
 
 bool SDLCALL on_window_resize(void *userdata, SDL_Event *event)
@@ -29,44 +25,6 @@ bool SDLCALL on_window_resize(void *userdata, SDL_Event *event)
     return true;
 }
 
-void processMesh(Mesh *obj, aiNode *node, const aiScene *scene)
-{
-    for (size_t i = 0; i < node->mNumMeshes; i++) {
-        aiMesh *m = scene->mMeshes[node->mMeshes[i]];
-
-        unsigned long int offset = obj->vertices.size();
-        for (size_t j = 0; j < m->mNumVertices; j++) {
-            glm::vec3 pos, norm;
-            glm::vec2 texcord;
-            pos.x = m->mVertices[j].x;
-            pos.y = m->mVertices[j].y;
-            pos.z = m->mVertices[j].z;
-            norm.x = m->mNormals[j].x;
-            norm.y = m->mNormals[j].y;
-            norm.z = m->mNormals[j].z;
-            if (m->mTextureCoords[0]) {
-                texcord.x = m->mTextureCoords[0][j].x;
-                texcord.y = m->mTextureCoords[0][j].y;
-            } else {
-                texcord = glm::vec2(0.0f, 0.0f);
-            }
-
-            obj->vertices.emplace_back(Vertex{
-                    pos,
-                    glm::vec3(0.0f, 0.0f, 0.0f),norm, texcord});
-        }
-        for (size_t k = 0; k < m->mNumFaces; k++) {
-            aiFace face = m->mFaces[k];
-            for (size_t l = 0; l < face.mNumIndices; l++) {
-                obj->indices.emplace_back(face.mIndices[l] + offset);
-            }
-        }
-    }
-    for (size_t i = 0; i < node->mNumChildren; i++) {
-        processMesh(obj, node->mChildren[i], scene);
-    }
-}
-
 int main()
 {
     constexpr int scale { 100 };
@@ -76,24 +34,8 @@ int main()
     Renderer r{width, height};
     
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
-    Assimp::Importer importer {};
-    const char *pfile = "./resources/backpack/backpack.obj";
-    const aiScene *scene =
-        importer.ReadFile(pfile, aiProcess_Triangulate | aiProcess_FlipUVs |
-                                     aiProcess_GenSmoothNormals);
-    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
-        !scene->mRootNode) {
-        std::cout << "Error::Assimp::" << importer.GetErrorString()
-                  << std::endl;
-        return 1;
-    }
 
     Mesh object {};
-
-    aiNode *n = scene->mRootNode;
-    processMesh(&object, n, scene);
-    std::cout << "Model size: "
-              << (sizeof(Vertex) * object.vertices.size() >> 20) << " mib" << std::endl;
     object.load_data_gpu();
 
     Texture tex1 = Texture("./resources/backpack/diffuse.jpg");

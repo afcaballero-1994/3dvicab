@@ -3,6 +3,9 @@
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <vector>
+#include <assimp/Importer.hpp>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
 
 struct Vertex
 {
@@ -23,6 +26,7 @@ struct Mesh
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     Mesh(const int numVAO = 1, const int numVBO = 1);
+    void process_mesh();
     void draw();
     void load_data_gpu();
     void destroy();
