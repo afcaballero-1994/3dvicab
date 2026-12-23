@@ -7,18 +7,17 @@ Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
                const glm::vec2 &tex_coords)
     : pos(pos), col(col), norm(norm), tex_coords(tex_coords) {};
 
-Mesh::Mesh(const int numVAO, const int numVBO) : numVAO(numVAO), numVBO(numVBO)
+Mesh::Mesh(const char *path_file, const int numVAO, const int numVBO) : numVAO(numVAO), numVBO(numVBO), path_file(path_file)
 {
     glCreateVertexArrays(numVAO, &VAO);
     glCreateBuffers(numVBO, &VBO);
 }
 
-void Mesh::process_mesh()
+void Mesh::process_mesh(const char *path_file)
 {
     Assimp::Importer importer{};
-    const char *pfile = "./resources/backpack/backpack.obj";
     const aiScene *scene =
-        importer.ReadFile(pfile, aiProcess_Triangulate | aiProcess_FlipUVs |
+        importer.ReadFile(path_file, aiProcess_Triangulate | aiProcess_FlipUVs |
                                     aiProcess_GenSmoothNormals);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
         !scene->mRootNode) {
@@ -31,7 +30,6 @@ void Mesh::process_mesh()
     for (size_t n = 0; n < node->mNumChildren; n++)
     {
         aiNode *cur_node = node->mChildren[n];
-        std::cout << "mesh " << cur_node->mNumMeshes << std::endl;
         for (size_t i = 0; i < cur_node->mNumMeshes; i++)
         {
             aiMesh *m = scene->mMeshes[cur_node->mMeshes[i]];
@@ -72,7 +70,7 @@ void Mesh::process_mesh()
 
 void Mesh::load_data_gpu()
 {
-    process_mesh();
+    process_mesh(path_file.c_str());
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
     glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,

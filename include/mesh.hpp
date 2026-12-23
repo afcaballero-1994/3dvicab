@@ -23,10 +23,11 @@ struct Mesh
 {
     unsigned int VBO, VAO;
     int numVAO, numVBO;
+    const std::string path_file;
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
-    Mesh(const int numVAO = 1, const int numVBO = 1);
-    void process_mesh();
+    Mesh(const char *path_file, const int numVAO = 1, const int numVBO = 1);
+    void process_mesh(const char *path_file);
     void draw();
     void load_data_gpu();
     void destroy();

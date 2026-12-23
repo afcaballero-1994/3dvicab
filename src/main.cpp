@@ -35,7 +35,7 @@ int main()
     
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
 
-    Mesh object {};
+    Mesh object { "./resources/backpack/backpack.obj" };
     object.load_data_gpu();
 
     Texture tex1 = Texture("./resources/backpack/diffuse.jpg");
