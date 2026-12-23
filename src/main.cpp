@@ -8,7 +8,6 @@
 #include <glm/ext/scalar_constants.hpp> // glm::pi
 #include "shader.hpp"
 #include "mesh.hpp"
-#include "texture.hpp"
 #include "camera.hpp"
 
 
@@ -36,10 +35,6 @@ int main()
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
 
     Mesh object { "./resources/backpack/backpack.obj" };
-    object.load_data_gpu();
-
-    Texture tex1 = Texture("./resources/backpack/diffuse.jpg");
-    tex1.bind(0);
     glm::mat4 projection{glm::mat4(1.0f)};
     projection = glm::perspective(glm::radians(45.0f),
                                   (float)width / (float)height,

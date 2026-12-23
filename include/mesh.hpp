@@ -6,6 +6,7 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include "texture.hpp"
 
 struct Vertex
 {
@@ -24,6 +25,9 @@ struct Mesh
     unsigned int VBO, VAO;
     int numVAO, numVBO;
     const std::string path_file;
+    std::vector<Texture> textures;
+
+
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     Mesh(const char *path_file, const int numVAO = 1, const int numVBO = 1);

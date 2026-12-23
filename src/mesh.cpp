@@ -1,6 +1,10 @@
 #include "mesh.hpp"
+#include "assimp/material.h"
+#include "assimp/types.h"
+#include <cstddef>
 #include <glad/gl.h>
 #include <iostream>
+#include <filesystem>
 
 Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
                const glm::vec3 &norm,
@@ -11,6 +15,26 @@ Mesh::Mesh(const char *path_file, const int numVAO, const int numVBO) : numVAO(n
 {
     glCreateVertexArrays(numVAO, &VAO);
     glCreateBuffers(numVBO, &VBO);
+    load_data_gpu();
+}
+
+std::vector<Texture> load_material_textures(aiMaterial *material, aiTextureType type, const char *type_name, const char *directory)
+{
+    std::string dir = std::string(directory);
+    dir.append("/");
+    std::vector<Texture> results;
+    for (size_t i = 0; i < material->GetTextureCount(type); i++)
+    {
+        aiString str;
+        material->GetTexture(type, i, &str);
+        std::string namef = std::string(str.C_Str());
+        std::string co = dir + namef;
+        std::cout << co << std::endl;
+        Texture tex = Texture(co.c_str(), type_name);
+        results.emplace_back(tex);
+    }
+
+    return results;
 }
 
 void Mesh::process_mesh(const char *path_file)
@@ -45,10 +69,12 @@ void Mesh::process_mesh(const char *path_file)
                 norm.x = m->mNormals[j].x;
                 norm.y = m->mNormals[j].y;
                 norm.z = m->mNormals[j].z;
-                if (m->mTextureCoords[0]) {
+                if (m->mTextureCoords[0])
+                {
                     texcord.x = m->mTextureCoords[0][j].x;
                     texcord.y = m->mTextureCoords[0][j].y;
-                } else {
+                } else
+                {
                     texcord = glm::vec2(0.0f, 0.0f);
                 }
 
@@ -71,6 +97,10 @@ void Mesh::process_mesh(const char *path_file)
 void Mesh::load_data_gpu()
 {
     process_mesh(path_file.c_str());
+    for (size_t i = 0; i < textures.size(); i++)
+    {
+        textures[i].bind(i);
+    }
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
     glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,

@@ -10,7 +10,7 @@ layout (std430, binding = 1) readonly buffer vertices{
   Vertex inVerts[];
 };
 
-layout (std140, binding = 0) uniform MatrixBlock{
+layout (std140) uniform MatrixBlock{
   mat4 projection;
   mat4 view;
   mat4 model;
