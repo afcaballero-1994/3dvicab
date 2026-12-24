@@ -31,7 +31,7 @@ struct Mesh
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     Mesh(const char *path_file, const int numVAO = 1, const int numVBO = 1);
-    void process_mesh(const char *path_file);
+    void process_mesh();
     void draw();
     void load_data_gpu();
     void destroy();

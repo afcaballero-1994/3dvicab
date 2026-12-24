@@ -14,6 +14,7 @@ layout (std140) uniform MatrixBlock{
   mat4 projection;
   mat4 view;
   mat4 model;
+  vec3 pos;
 } Matrices;
 
 vec3 getPosition(int i) {
@@ -34,6 +35,8 @@ vec2 getVCoords(int i) {
 
 out vec3 ourColor;
 out vec3 norm;
+out vec3 view_pos;
+out vec3 frag_pos;
 out vec2 ftex_coords;
 
 void main()
@@ -45,4 +48,6 @@ void main()
   norm = getNormals(gl_VertexID);
 
   ourColor = getColor(gl_VertexID);
+  view_pos = Matrices.pos;
+  frag_pos = vec3(Matrices.model * vec4(pos, 1.0));
 }

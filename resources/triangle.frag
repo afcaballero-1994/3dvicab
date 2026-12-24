@@ -1,18 +1,38 @@
 #version 460 core
 out vec4 FragColor;
 
+const vec3 light_diffuse = vec3(0.5f, 0.5f, 0.5f);
+const vec3 light_ambient = vec3(0.2f, 0.2f, 0.2f);
+const vec3 light_specular = vec3(1.0f);
+
 layout (location = 3) uniform vec2 iResolution;
 layout (binding = 0) uniform sampler2D Tex1;
+layout (binding = 1) uniform sampler2D Tex2;
+layout (binding = 2) uniform sampler2D Tex3;
 
 in vec3 ourColor;
+in vec3 norm;
 in vec2 ftex_coords;
+in vec3 view_pos;
+in vec3 frag_pos;
 vec2 uv = gl_FragCoord.xy / iResolution;
 
 void main() {
-  const vec3 W = vec3(0.2125f, 0.7154, 0.0721);
-  vec3 col = vec3(uv.x);
-  vec3 lighcol = vec3(0.9f, 0.9f, 0.9f);
 
-  FragColor = texture(Tex1, ftex_coords);
-  FragColor = vec4(FragColor.rgb * lighcol, FragColor.a);
+  vec3 ambient = light_ambient * texture(Tex1, ftex_coords).rgb;
+
+  //diffuse
+  vec3 normals = normalize(norm);
+  vec3 light_dir = normalize(-vec3(0.0f, -2.0f, 0.0f));
+  float diff = max(dot(norm, light_dir), 0.0);
+  vec3 diffuse = light_diffuse * diff * texture(Tex1, ftex_coords).rgb;
+
+  vec3 view_dir = normalize(view_pos - frag_pos);
+  vec3 reflect_dir = reflect(-light_dir, normals);
+  float spec = pow(max(dot(view_dir, reflect_dir), 0.0f), 0.5f);
+  vec3 specular = light_specular * spec * texture(Tex2, ftex_coords).rgb;
+
+
+  vec3 result = ambient + diffuse + specular;
+  FragColor = vec4(result, 1.0);
 } 

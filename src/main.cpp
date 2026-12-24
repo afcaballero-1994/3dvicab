@@ -45,12 +45,14 @@ int main()
         glm::mat4 projection;
         glm::mat4 view;
         glm::mat4 model;
+        glm::vec3 pos;
         Matrices(glm::mat4 p, glm::mat4 v, glm::mat4 m)
-            : projection(p), view(v), model(m){};
+            : projection(p), view(v), model(m), pos(glm::vec3(1.0f)){};
     };
 
     Camera cam = Camera(glm::vec3 { 0.0f, 0.0f, 3.0f });
     Matrices ma = Matrices( glm::mat4 {1.0f}, glm::lookAt(cam.pos, cam.pos + cam.front, cam.up), glm::mat4 {1.0f} );
+    ma.pos = cam.pos;
     glCreateBuffers(1, &matUBO);
     glNamedBufferData(matUBO, sizeof(Matrices), &ma, GL_DYNAMIC_DRAW);
 

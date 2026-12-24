@@ -18,7 +18,7 @@ Mesh::Mesh(const char *path_file, const int numVAO, const int numVBO) : numVAO(n
     load_data_gpu();
 }
 
-std::vector<Texture> load_material_textures(aiMaterial *material, aiTextureType type, const char *type_name, const char *directory)
+std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const char *type_name, const char *directory)
 {
     std::string dir = std::string(directory);
     dir.append("/");
@@ -37,7 +37,7 @@ std::vector<Texture> load_material_textures(aiMaterial *material, aiTextureType 
     return results;
 }
 
-void Mesh::process_mesh(const char *path_file)
+void Mesh::process_mesh()
 {
     Assimp::Importer importer{};
     const aiScene *scene =
@@ -45,11 +45,12 @@ void Mesh::process_mesh(const char *path_file)
                                     aiProcess_GenSmoothNormals);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
         !scene->mRootNode) {
-        std::cout << "Error::Assimp::" << importer.GetErrorString() << std::endl;
+        std::cerr << "Error::Assimp::" << importer.GetErrorString() << std::endl;
         return;
     }
 
     aiNode *node = scene->mRootNode;
+    std::filesystem::path dir = std::filesystem::path(path_file).parent_path();
 
     for (size_t n = 0; n < node->mNumChildren; n++)
     {
@@ -92,13 +93,27 @@ void Mesh::process_mesh(const char *path_file)
             }
         }
     }
+    size_t n_materials = scene->mNumMaterials;
+    for (size_t i = 0; i < n_materials; i++)
+    {
+        const aiMaterial*mat = scene->mMaterials[i];
+        std::vector<Texture> diffuse_textures = load_material_textures(mat, aiTextureType_DIFFUSE, "texture_diffuse", dir.c_str());
+        textures.append_range(diffuse_textures);
+        std::vector<Texture> specular_textures = load_material_textures(mat, aiTextureType_SPECULAR, "texture_specular", dir.c_str());
+        textures.append_range(specular_textures);
+        std::vector<Texture> normal_textures = load_material_textures(mat, aiTextureType_HEIGHT, "texture_normal", dir.c_str());
+        textures.append_range(normal_textures);
+
+        std::vector<Texture> height_textures = load_material_textures(mat, aiTextureType_AMBIENT, "texture_height", dir.c_str());
+    }
 }
 
 void Mesh::load_data_gpu()
 {
-    process_mesh(path_file.c_str());
+    process_mesh();
     for (size_t i = 0; i < textures.size(); i++)
     {
+        std::cout << "Texture unit: " << i << std::endl;
         textures[i].bind(i);
     }
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
