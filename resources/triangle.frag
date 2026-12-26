@@ -2,7 +2,7 @@
 out vec4 FragColor;
 
 const vec3 light_diffuse = vec3(0.5f, 0.5f, 0.5f);
-const vec3 light_ambient = vec3(0.2f, 0.2f, 0.2f);
+const vec3 light_ambient = vec3(0.9f, 0.9f, 0.9f);
 const vec3 light_specular = vec3(1.0f);
 
 layout (location = 3) uniform vec2 iResolution;

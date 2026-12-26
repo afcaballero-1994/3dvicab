@@ -7,7 +7,7 @@
 #include <glm/ext/matrix_clip_space.hpp> // glm::perspective
 #include <glm/ext/scalar_constants.hpp> // glm::pi
 #include "shader.hpp"
-#include "mesh.hpp"
+#include "model.hpp"
 #include "camera.hpp"
 
 
@@ -34,11 +34,7 @@ int main()
     
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
 
-    Mesh object { "./resources/backpack/backpack.obj" };
-    glm::mat4 projection{glm::mat4(1.0f)};
-    projection = glm::perspective(glm::radians(45.0f),
-                                  (float)width / (float)height,
-                                  0.1f, 100.0f);
+    Model object { "./resources/Sponza-master/sponza.obj" };
 
     GLuint matUBO;
     struct Matrices {
@@ -98,7 +94,7 @@ int main()
                         }
                     
                 }
-            ma = {projection, glm::mat4{1.0f}, glm::mat4{1.0f}};
+            ma = {ma.projection, glm::mat4{1.0f}, glm::mat4{1.0f}};
             ma.projection = glm::perspective(glm::radians(cam.zoom),
                                              static_cast<float>(width) / static_cast<float>(height),
                                              0.1f, 100.0f

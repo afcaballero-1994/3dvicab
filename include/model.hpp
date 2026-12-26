@@ -24,15 +24,28 @@ struct Mesh
 {
     unsigned int VBO, VAO;
     int numVAO, numVBO;
-    const std::string path_file;
     std::vector<Texture> textures;
-
+    bool uploaded = false;
 
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
-    Mesh(const char *path_file, const int numVAO = 1, const int numVBO = 1);
-    void process_mesh();
+    Mesh(const int numVAO = 1, const int numVBO = 1);
     void draw();
     void load_data_gpu();
+    void destroy();
+};
+
+
+struct Model
+{
+    std::vector<Mesh> meshes;
+    const std::string path_file;
+    std::string dir_path;
+    float scale;
+    Model(const std::string& path_file, const float scale = 0.1f);
+    void load_model();
+    void process_node( const aiNode *node, const aiScene *scene );
+    void process_mesh( const aiMesh *mesh, const aiScene *scene );
+    void draw();
     void destroy();
 };

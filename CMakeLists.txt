@@ -26,7 +26,7 @@ target_sources(${PROJECT_NAME}
     PRIVATE
         src/main.cpp
         src/renderer.cpp
-        src/mesh.cpp
+        src/model.cpp
         src/shader.cpp
         src/texture.cpp
         src/camera.cpp
