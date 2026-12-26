@@ -52,6 +52,8 @@ Renderer::Renderer(int width, int height): width(width), height(height)
     glEnable(GL_DEBUG_OUTPUT);
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDebugMessageCallback(message_callback, nullptr);
     glViewport(0, 0, width, height);
 }

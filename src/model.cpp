@@ -35,6 +35,8 @@ std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextur
     std::string dir = std::string(directory);
     dir.append("/");
     std::vector<Texture> results;
+    aiString name = material->GetName();
+    std::cout << "Material name: " << name.C_Str() << std::endl;
     for (size_t i = 0; i < material->GetTextureCount(type); i++)
     {
         aiString str;
@@ -138,17 +140,17 @@ void Model::load_model() {
     const aiNode *node = scene->mRootNode;
 
     process_node(node, scene);
-    std::cout << "Numero de materiales: " << scene->mNumMaterials << std::endl;
 
     for (size_t i = 0; i < scene->mNumMaterials; i++)
     {
+        std::cout << "Processing material: " << i << std::endl;
         const aiMaterial *material = scene->mMaterials[i];
         std::vector<Texture> diffuse_textures = load_material_textures(material, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
         Material tmp = {};
         tmp.textures.append_range(diffuse_textures);
         std::vector<Texture> specular_textures = load_material_textures(material, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
         tmp.textures.append_range(specular_textures);
-        materials.push_back(tmp);
+        materials.emplace_back(tmp);
         //materials[i].textures.append_range(specular_textures);
     }
 }
@@ -182,7 +184,13 @@ void Model::draw()
 
     for (const Mesh& mesh : meshes)
     {
-        materials[mesh.material_idx].textures[0].bind(0);
+        try
+        {
+            materials.at(mesh.material_idx).textures.at(0).bind(0);
+        } catch (...)
+        {
+            continue;
+        }
         unsigned int offset = ind_offset + mesh.start_i * sizeof(unsigned int);
         glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(mesh.end_i - mesh.start_i), GL_UNSIGNED_INT,
                                  reinterpret_cast<void *>(offset), static_cast<GLint>(mesh.start_v));

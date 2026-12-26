@@ -19,8 +19,8 @@ vec2 uv = gl_FragCoord.xy / iResolution;
 
 void main() {
 
-  vec3 ambient = light_ambient * texture(Tex1, ftex_coords).rgb;
-
+  vec4 diff_texture = texture(Tex1, ftex_coords);
+  vec3 ambient = light_ambient * diff_texture.rgb;
   //diffuse
   vec3 normals = normalize(norm);
   vec3 light_dir = normalize(-vec3(0.0f, -2.0f, 0.0f));
@@ -34,5 +34,5 @@ void main() {
 
 
   vec3 result = ambient + diffuse + specular;
-  FragColor = vec4(result, 1.0);
+  FragColor = vec4(result, diff_texture.a);
 } 
