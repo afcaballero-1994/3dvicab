@@ -33,6 +33,6 @@ void main() {
   vec3 specular = light_specular * spec * texture(Tex2, ftex_coords).rgb;
 
 
-  vec3 result = ambient + diffuse + specular;
+  vec3 result = ambient;
   FragColor = vec4(result, 1.0);
 } 

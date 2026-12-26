@@ -24,8 +24,8 @@ struct Mesh
 {
     unsigned int VBO, VAO;
     int numVAO, numVBO;
-    std::vector<Texture> textures;
     bool uploaded = false;
+    unsigned int material_idx;
 
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
@@ -42,6 +42,7 @@ struct Model
     const std::string path_file;
     std::string dir_path;
     float scale;
+    std::vector<Texture> textures;
     Model(const std::string& path_file, const float scale = 0.1f);
     void load_model();
     void process_node( const aiNode *node, const aiScene *scene );

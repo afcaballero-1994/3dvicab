@@ -62,6 +62,7 @@ void Model::process_node( const aiNode *node, const aiScene *scene )
 void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 
     Mesh object = Mesh();
+    object.material_idx = mesh->mMaterialIndex;
     for (size_t i = 0; i < mesh->mNumVertices; i++)
     {
         glm::vec3 pos, norm;
@@ -96,20 +97,20 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 
     }
 
-    const aiMaterial *mat = scene->mMaterials[mesh->mMaterialIndex];
-    std::vector<Texture> diffuse_textures = load_material_textures(
-        mat, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
-    object.textures.append_range(diffuse_textures);
-    std::vector<Texture> specular_textures = load_material_textures(
-        mat, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
-    object.textures.append_range(specular_textures);
-    std::vector<Texture> normal_textures = load_material_textures(
-        mat, aiTextureType_HEIGHT, "texture_normal", dir_path.c_str());
-    object.textures.append_range(normal_textures);
-
-    std::vector<Texture> height_textures = load_material_textures(
-        mat, aiTextureType_AMBIENT, "texture_height", dir_path.c_str());
-    object.textures.append_range(height_textures);
+    // const aiMaterial *mat = scene->mMaterials[mesh->mMaterialIndex];
+    // std::vector<Texture> diffuse_textures = load_material_textures(
+    //     mat, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
+    // object.textures.append_range(diffuse_textures);
+    // std::vector<Texture> specular_textures = load_material_textures(
+    //     mat, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
+    // object.textures.append_range(specular_textures);
+    // std::vector<Texture> normal_textures = load_material_textures(
+    //     mat, aiTextureType_HEIGHT, "texture_normal", dir_path.c_str());
+    // object.textures.append_range(normal_textures);
+    //
+    // std::vector<Texture> height_textures = load_material_textures(
+    //     mat, aiTextureType_AMBIENT, "texture_height", dir_path.c_str());
+    // object.textures.append_range(height_textures);
 
     meshes.push_back(object);
 }
@@ -117,7 +118,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 void Model::load_model() {
     Assimp::Importer importer{};
     const aiScene *scene =
-        importer.ReadFile(path_file, aiProcess_Triangulate | aiProcess_FlipUVs |
+        importer.ReadFile(path_file, aiProcess_Triangulate |
                                         aiProcess_GenSmoothNormals);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
         !scene->mRootNode) {
@@ -128,6 +129,13 @@ void Model::load_model() {
     const aiNode *node = scene->mRootNode;
 
     process_node(node, scene);
+
+    for (size_t i = 0; i < scene->mNumMaterials; i++)
+    {
+        const aiMaterial *material = scene->mMaterials[i];
+        std::vector<Texture> diffuse_textures = load_material_textures(material, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
+        textures.append_range(diffuse_textures);
+    }
 }
 
 void Mesh::load_data_gpu()
@@ -135,11 +143,6 @@ void Mesh::load_data_gpu()
     if (uploaded)
     {
         return;
-    }
-    for (size_t i = 0; i < textures.size(); i++)
-    {
-        std::cout << "Texture unit: " << i << std::endl;
-        textures[i].bind(i);
     }
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
@@ -166,6 +169,7 @@ void Mesh::draw() {
     {
         return;
     }
+    load_data_gpu();
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
     glBindVertexArray(VAO);
     unsigned long ind_offset = sizeof(Vertex) * vertices.size();
@@ -177,7 +181,12 @@ void Model::draw()
 {
     for (auto& mesh : meshes)
     {
-        mesh.load_data_gpu();
+        if (mesh.material_idx < textures.size() )
+        {
+            glBindTextureUnit(0, mesh.material_idx);
+        }
+
+        //glBindTextureUnit(1, specular);
         mesh.draw();
     }
 }

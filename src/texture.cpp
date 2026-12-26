@@ -13,11 +13,11 @@ Texture::Texture(char const *filename, const std::string &type) {
 
     int w, h, n;
     stbi_set_flip_vertically_on_load(true);
-    unsigned char *pixels = stbi_load(filename, &w, &h, &n, 0);
+    unsigned char *pixels = stbi_load(filename, &w, &h, &n, 4);
 
     if (pixels != NULL) {
-        glTextureStorage2D(ID, 1, GL_RGB8, w, h);
-        glTextureSubImage2D(ID, 0, 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE,
+        glTextureStorage2D(ID, 1, GL_RGBA8, w, h);
+        glTextureSubImage2D(ID, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE,
                             pixels);
         glGenerateTextureMipmap(ID);
         stbi_image_free(pixels);
