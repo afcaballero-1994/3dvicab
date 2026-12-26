@@ -6,7 +6,7 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
-#include "texture.hpp"
+#include "material.hpp"
 
 struct Vertex
 {
@@ -22,31 +22,37 @@ struct Vertex
 
 struct Mesh
 {
-    unsigned int VBO, VAO;
-    int numVAO, numVBO;
-    bool uploaded = false;
+    unsigned int start_v = 0;
+    unsigned int end_v;
+    unsigned int start_i;
+    unsigned int end_i;
     unsigned int material_idx;
-
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    Mesh(const int numVAO = 1, const int numVBO = 1);
+    Mesh();
     void draw();
-    void load_data_gpu();
     void destroy();
 };
 
 
 struct Model
 {
-    std::vector<Mesh> meshes;
+    unsigned int VBO, VAO;
+    int numVAO, numVBO;
+
+    float scale;
     const std::string path_file;
     std::string dir_path;
-    float scale;
-    std::vector<Texture> textures;
-    Model(const std::string& path_file, const float scale = 0.1f);
+    std::vector<Vertex> vertices;
+    std::vector<unsigned int> indices;
+    std::vector<Material> materials;
+    std::vector<Mesh> meshes;
+
+
+
+    Model(const std::string& path_file, const float scale = 0.1f, const int numVAO = 1, const int numVBO = 1);
     void load_model();
     void process_node( const aiNode *node, const aiScene *scene );
     void process_mesh( const aiMesh *mesh, const aiScene *scene );
+    void load_data_gpu();
     void draw();
     void destroy();
 };

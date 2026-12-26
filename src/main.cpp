@@ -34,7 +34,8 @@ int main()
     
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
 
-    Model object { "./resources/Sponza-master/sponza.obj" };
+    Model object { "./resources/backpack/backpack.obj" };
+    // Model object { "./resources/Sponza-master/sponza.obj" };
 
     GLuint matUBO;
     struct Matrices {

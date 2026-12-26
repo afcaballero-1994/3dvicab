@@ -1,29 +1,33 @@
 #include "model.hpp"
 #include "assimp/material.h"
 #include "assimp/mesh.h"
+#include "assimp/postprocess.h"
 #include "assimp/types.h"
 #include <cstddef>
 #include <filesystem>
 #include <glad/gl.h>
 #include <iostream>
 #include <filesystem>
+#include <material.hpp>
+#include <texture.hpp>
 
 Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
                const glm::vec3 &norm,
                const glm::vec2 &tex_coords)
     : pos(pos), col(col), norm(norm), tex_coords(tex_coords) {};
 
-Mesh::Mesh( const int numVAO, const int numVBO ) : numVAO(numVAO), numVBO(numVBO)
+Mesh::Mesh()
+{
+}
+
+Model::Model( const std::string& path_file, const float scale, const int numVAO, const int numVBO ) : numVAO(numVAO), numVBO(numVBO), scale(scale), path_file( path_file )
 {
     glCreateVertexArrays(numVAO, &VAO);
     glCreateBuffers(numVBO, &VBO);
-}
-
-Model::Model( const std::string& path_file, const float scale ) : path_file( path_file ), scale(scale)
-{
     std::filesystem::path dir = std::filesystem::path(path_file).parent_path();
     dir_path = dir.string();
     load_model();
+    load_data_gpu();
 }
 
 std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const char *type_name, const char *directory)
@@ -63,6 +67,9 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 
     Mesh object = Mesh();
     object.material_idx = mesh->mMaterialIndex;
+    object.start_v = vertices.size();
+    object.start_i = indices.size();
+    std::cout << "Material index: " << object.material_idx << std::endl;
     for (size_t i = 0; i < mesh->mNumVertices; i++)
     {
         glm::vec3 pos, norm;
@@ -82,7 +89,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
             texcord = glm::vec2(0.0f, 0.0f);
         }
 
-        object.vertices.emplace_back(
+        vertices.emplace_back(
             Vertex{pos, glm::vec3(0.0f, 0.0f, 0.0f), norm, texcord});
     }
 
@@ -92,10 +99,11 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 
         for (size_t j = 0; j < face.mNumIndices; j++)
         {
-            object.indices.emplace_back(face.mIndices[j]);
+            indices.emplace_back(face.mIndices[j]);
         }
 
     }
+    object.end_i = indices.size();
 
     // const aiMaterial *mat = scene->mMaterials[mesh->mMaterialIndex];
     // std::vector<Texture> diffuse_textures = load_material_textures(
@@ -111,6 +119,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
     // std::vector<Texture> height_textures = load_material_textures(
     //     mat, aiTextureType_AMBIENT, "texture_height", dir_path.c_str());
     // object.textures.append_range(height_textures);
+    object.end_v = vertices.size();
 
     meshes.push_back(object);
 }
@@ -118,7 +127,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 void Model::load_model() {
     Assimp::Importer importer{};
     const aiScene *scene =
-        importer.ReadFile(path_file, aiProcess_Triangulate |
+        importer.ReadFile(path_file, aiProcess_Triangulate | aiProcess_FlipUVs |
                                         aiProcess_GenSmoothNormals);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
         !scene->mRootNode) {
@@ -129,21 +138,23 @@ void Model::load_model() {
     const aiNode *node = scene->mRootNode;
 
     process_node(node, scene);
+    std::cout << "Numero de materiales: " << scene->mNumMaterials << std::endl;
 
     for (size_t i = 0; i < scene->mNumMaterials; i++)
     {
         const aiMaterial *material = scene->mMaterials[i];
         std::vector<Texture> diffuse_textures = load_material_textures(material, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
-        textures.append_range(diffuse_textures);
+        Material tmp = {};
+        tmp.textures.append_range(diffuse_textures);
+        std::vector<Texture> specular_textures = load_material_textures(material, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
+        tmp.textures.append_range(specular_textures);
+        materials.push_back(tmp);
+        //materials[i].textures.append_range(specular_textures);
     }
 }
 
-void Mesh::load_data_gpu()
+void Model::load_data_gpu()
 {
-    if (uploaded)
-    {
-        return;
-    }
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
     glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,
@@ -154,45 +165,34 @@ void Mesh::load_data_gpu()
 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
     glVertexArrayElementBuffer(VAO, VBO);
-
-    glBindVertexArray(VAO);
-    uploaded = true;
 }
 
-void Mesh::destroy() {
-    glDeleteVertexArrays(numVAO, &VAO);
-    glDeleteBuffers(numVBO, &VBO);
+void Mesh::destroy()
+{
 }
 
 void Mesh::draw() {
-    if (indices.empty())
-    {
-        return;
-    }
-    load_data_gpu();
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
-    glBindVertexArray(VAO);
-    unsigned long ind_offset = sizeof(Vertex) * vertices.size();
-    glDrawElements(GL_TRIANGLES, (GLsizei)indices.size(), GL_UNSIGNED_INT, (void *)ind_offset);
-    glBindVertexArray(0);
 }
 
 void Model::draw()
 {
-    for (auto& mesh : meshes)
-    {
-        if (mesh.material_idx < textures.size() )
-        {
-            glBindTextureUnit(0, mesh.material_idx);
-        }
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
+    glBindVertexArray(VAO);
+    unsigned long ind_offset = sizeof(Vertex) * vertices.size();
 
-        //glBindTextureUnit(1, specular);
-        mesh.draw();
+    for (const Mesh& mesh : meshes)
+    {
+        materials[mesh.material_idx].textures[0].bind(0);
+        unsigned int offset = ind_offset + mesh.start_i * sizeof(unsigned int);
+        glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(mesh.end_i - mesh.start_i), GL_UNSIGNED_INT,
+                                 reinterpret_cast<void *>(offset), static_cast<GLint>(mesh.start_v));
     }
 }
 
 void Model::destroy()
 {
+    glDeleteVertexArrays(numVAO, &VAO);
+    glDeleteBuffers(numVBO, &VBO);
     for (auto& mesh : meshes)
     {
         mesh.destroy();
