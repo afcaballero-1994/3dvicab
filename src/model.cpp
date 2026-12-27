@@ -9,6 +9,7 @@
 #include <iostream>
 #include <filesystem>
 #include <material.hpp>
+#include <optional>
 #include <texture.hpp>
 
 Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
@@ -16,39 +17,31 @@ Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
                const glm::vec2 &tex_coords)
     : pos(pos), col(col), norm(norm), tex_coords(tex_coords) {};
 
-Mesh::Mesh()
-{
-}
 
 Model::Model( const std::string& path_file, const float scale, const int numVAO, const int numVBO ) : numVAO(numVAO), numVBO(numVBO), scale(scale), path_file( path_file )
 {
     glCreateVertexArrays(numVAO, &VAO);
     glCreateBuffers(numVBO, &VBO);
-    std::filesystem::path dir = std::filesystem::path(path_file).parent_path();
-    dir_path = dir.string();
+    dir_path = std::filesystem::path(path_file).parent_path();
     load_model();
     load_data_gpu();
 }
 
-std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const char *type_name, const char *directory)
+std::optional<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const char *type_name, const std::filesystem::path& dir)
 {
-    std::string dir = std::string(directory);
-    dir.append("/");
-    std::vector<Texture> results;
-    aiString name = material->GetName();
-    std::cout << "Material name: " << name.C_Str() << std::endl;
-    for (size_t i = 0; i < material->GetTextureCount(type); i++)
+    if (material->GetTextureCount(type) == 0)
     {
-        aiString str;
-        material->GetTexture(type, i, &str);
-        std::string namef = std::string(str.C_Str());
-        std::string co = dir + namef;
-        std::cout << co << std::endl;
-        Texture tex = Texture(co.c_str(), type_name);
-        results.emplace_back(tex);
+        std::cerr << "No texture of type: " << type << std::endl;
+        return std::nullopt;
     }
+    std::cerr << "Texture count for this material: " << material->GetTextureCount(type) << dir << std::endl;
+    aiString str;
+    material->GetTexture(type, 0, &str);
+    std::filesystem::path text_path = dir / std::filesystem::path(str.C_Str());
+    std::cout << "Texture path: " << text_path << std::endl;
+    Texture result = Texture(text_path.c_str(), type_name);
 
-    return results;
+    return result;
 }
 
 void Model::process_node( const aiNode *node, const aiScene *scene )
@@ -65,13 +58,13 @@ void Model::process_node( const aiNode *node, const aiScene *scene )
     }
 }
 
-void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
-
-    Mesh object = Mesh();
+void Model::process_mesh(const aiMesh *mesh, const aiScene *scene)
+{
+    scene->HasMeshes();
+    Mesh object {};
     object.material_idx = mesh->mMaterialIndex;
     object.start_v = vertices.size();
     object.start_i = indices.size();
-    std::cout << "Material index: " << object.material_idx << std::endl;
     for (size_t i = 0; i < mesh->mNumVertices; i++)
     {
         glm::vec3 pos, norm;
@@ -106,21 +99,6 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 
     }
     object.end_i = indices.size();
-
-    // const aiMaterial *mat = scene->mMaterials[mesh->mMaterialIndex];
-    // std::vector<Texture> diffuse_textures = load_material_textures(
-    //     mat, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
-    // object.textures.append_range(diffuse_textures);
-    // std::vector<Texture> specular_textures = load_material_textures(
-    //     mat, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
-    // object.textures.append_range(specular_textures);
-    // std::vector<Texture> normal_textures = load_material_textures(
-    //     mat, aiTextureType_HEIGHT, "texture_normal", dir_path.c_str());
-    // object.textures.append_range(normal_textures);
-    //
-    // std::vector<Texture> height_textures = load_material_textures(
-    //     mat, aiTextureType_AMBIENT, "texture_height", dir_path.c_str());
-    // object.textures.append_range(height_textures);
     object.end_v = vertices.size();
 
     meshes.push_back(object);
@@ -143,15 +121,63 @@ void Model::load_model() {
 
     for (size_t i = 0; i < scene->mNumMaterials; i++)
     {
-        std::cout << "Processing material: " << i << std::endl;
         const aiMaterial *material = scene->mMaterials[i];
-        std::vector<Texture> diffuse_textures = load_material_textures(material, aiTextureType_DIFFUSE, "texture_diffuse", dir_path.c_str());
+        std::optional<Texture> diffuse_textures = load_material_textures(material, aiTextureType_DIFFUSE, "texture_diffuse", dir_path);
         Material tmp = {};
-        tmp.textures.append_range(diffuse_textures);
-        std::vector<Texture> specular_textures = load_material_textures(material, aiTextureType_SPECULAR, "texture_specular", dir_path.c_str());
-        tmp.textures.append_range(specular_textures);
+        if (diffuse_textures.has_value())
+        {
+            tmp.diffuse_texture = diffuse_textures.value();
+            tmp.has_diffuse = true;
+        }
+        std::optional<Texture> specular_textures = load_material_textures(material, aiTextureType_SPECULAR, "texture_specular", dir_path);
+
+        if (specular_textures.has_value())
+        {
+            tmp.has_specular = true;
+            tmp.specular_texture = specular_textures.value();
+        }
+
+        aiColor3D d_color, s_color, a_color, e_color = aiColor3D(0.0f);
+        if (AI_SUCCESS != material->Get(AI_MATKEY_COLOR_DIFFUSE, d_color))
+        {
+            std::cerr << "Loading default diffuse color for the material" << std::endl;
+        }
+        if (AI_SUCCESS != material->Get( AI_MATKEY_COLOR_SPECULAR, s_color ))
+        {
+            std::cerr << "Loading default specular color" << std::endl;
+        }
+        if (AI_SUCCESS != material->Get( AI_MATKEY_COLOR_AMBIENT, a_color ))
+        {
+            std::cerr << "Loading default ambient color" << std::endl;
+        }
+        if ( AI_SUCCESS != material->Get( AI_MATKEY_COLOR_EMISSIVE, e_color ) )
+        {
+            std::cerr << "Loading default emissive color" << std::endl;
+        }
+        float opacity = 1.0f;
+        float shininess = 0.0f;
+        float refraction = 0.0f;
+
+        if ( AI_SUCCESS != material->Get( AI_MATKEY_OPACITY, opacity ) )
+        {
+            std::cerr << "Loading default opacity" << std::endl;
+        }
+        if ( AI_SUCCESS != material->Get( AI_MATKEY_SHININESS, shininess ) )
+        {
+            std::cerr << "Loading default shininess" << std::endl;
+        }
+        if ( AI_SUCCESS != material->Get( AI_MATKEY_REFRACTI, refraction ) )
+        {
+            std::cerr << "Loading default refraction" << std::endl;
+        }
+        tmp.diffuse_color = glm::vec3{d_color.r, d_color.g, d_color.b};
+        tmp.specular_color = glm::vec3{s_color.r, s_color.g, s_color.b};
+        tmp.ambient_color = glm::vec3{a_color.r, a_color.g, a_color.b};
+        tmp.emissive_color = glm::vec3{e_color.r, e_color.g, e_color.b};
+        tmp.shininess = shininess;
+        tmp.opacity = opacity;
+        tmp.refraction = refraction;
         materials.emplace_back(tmp);
-        //materials[i].textures.append_range(specular_textures);
     }
 }
 
@@ -169,12 +195,6 @@ void Model::load_data_gpu()
     glVertexArrayElementBuffer(VAO, VBO);
 }
 
-void Mesh::destroy()
-{
-}
-
-void Mesh::draw() {
-}
 
 void Model::draw()
 {
@@ -184,12 +204,9 @@ void Model::draw()
 
     for (const Mesh& mesh : meshes)
     {
-        try
+        if (materials[mesh.material_idx].has_diffuse)
         {
-            materials.at(mesh.material_idx).textures.at(0).bind(0);
-        } catch (...)
-        {
-            continue;
+            materials[mesh.material_idx].diffuse_texture.bind(0);
         }
         unsigned int offset = ind_offset + mesh.start_i * sizeof(unsigned int);
         glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(mesh.end_i - mesh.start_i), GL_UNSIGNED_INT,
@@ -201,8 +218,4 @@ void Model::destroy()
 {
     glDeleteVertexArrays(numVAO, &VAO);
     glDeleteBuffers(numVBO, &VBO);
-    for (auto& mesh : meshes)
-    {
-        mesh.destroy();
-    }
 }

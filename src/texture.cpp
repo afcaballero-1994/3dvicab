@@ -4,6 +4,8 @@
 #include "texture.hpp"
 #include "stb_image.h"
 
+Texture::Texture() {};
+
 Texture::Texture(char const *filename, const std::string &type) {
     glCreateTextures(GL_TEXTURE_2D, 1, &ID);
     glTextureParameteri(ID, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);

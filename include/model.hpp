@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <vector>
@@ -27,9 +28,6 @@ struct Mesh
     unsigned int start_i;
     unsigned int end_i;
     unsigned int material_idx;
-    Mesh();
-    void draw();
-    void destroy();
 };
 
 
@@ -40,7 +38,7 @@ struct Model
 
     float scale;
     const std::string path_file;
-    std::string dir_path;
+    std::filesystem::path dir_path;
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     std::vector<Material> materials;

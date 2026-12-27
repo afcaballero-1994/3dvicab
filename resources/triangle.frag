@@ -1,4 +1,18 @@
 #version 460 core
+
+layout (std140) uniform  Material
+{
+  vec3 diffuse_color;
+  vec3 specular_color;
+  vec3 ambient_color;
+  vec3 emissive_color;
+  float shininess;
+  float opacity;
+  float refraction;
+  bool has_textures;
+};
+
+
 out vec4 FragColor;
 
 const vec3 light_diffuse = vec3(0.5f, 0.5f, 0.5f);
