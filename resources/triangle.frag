@@ -9,7 +9,7 @@ layout (std140) uniform  Material
   float shininess;
   float opacity;
   float refraction;
-  bool has_textures;
+  bool has_diffuse;
 };
 
 
@@ -34,11 +34,15 @@ vec2 uv = gl_FragCoord.xy / iResolution;
 void main() {
 
   vec4 diff_texture = texture(Tex1, ftex_coords);
+  if (diff_texture.a < 0.5)
+  {
+    discard;
+  }
   vec3 ambient = light_ambient * diff_texture.rgb;
   //diffuse
   vec3 normals = normalize(norm);
   vec3 light_dir = normalize(-vec3(0.0f, -2.0f, 0.0f));
-  float diff = max(dot(norm, light_dir), 0.0);
+  float diff = max(dot(normals, light_dir), 0.0);
   vec3 diffuse = light_diffuse * diff * texture(Tex1, ftex_coords).rgb;
 
   vec3 view_dir = normalize(view_pos - frag_pos);

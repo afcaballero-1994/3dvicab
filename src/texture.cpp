@@ -8,8 +8,8 @@ Texture::Texture() {};
 
 Texture::Texture(char const *filename, const std::string &type) {
     glCreateTextures(GL_TEXTURE_2D, 1, &ID);
-    glTextureParameteri(ID, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-    glTextureParameteri(ID, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    glTextureParameteri(ID, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTextureParameteri(ID, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTextureParameteri(ID, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTextureParameteri(ID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 

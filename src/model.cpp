@@ -31,10 +31,9 @@ std::optional<Texture> load_material_textures(const aiMaterial *material, aiText
 {
     if (material->GetTextureCount(type) == 0)
     {
-        std::cerr << "No texture of type: " << type << std::endl;
+        std::cerr << "No texture of type: " << type_name << std::endl;
         return std::nullopt;
     }
-    std::cerr << "Texture count for this material: " << material->GetTextureCount(type) << dir << std::endl;
     aiString str;
     material->GetTexture(type, 0, &str);
     std::filesystem::path text_path = dir / std::filesystem::path(str.C_Str());
@@ -65,6 +64,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene)
     object.material_idx = mesh->mMaterialIndex;
     object.start_v = vertices.size();
     object.start_i = indices.size();
+    total_vertices += mesh->mNumVertices;
     for (size_t i = 0; i < mesh->mNumVertices; i++)
     {
         glm::vec3 pos, norm;
@@ -72,9 +72,16 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene)
         pos.x = mesh->mVertices[i].x * scale;
         pos.y = mesh->mVertices[i].y * scale;
         pos.z = mesh->mVertices[i].z * scale;
-        norm.x = mesh->mNormals[i].x;
-        norm.y = mesh->mNormals[i].y;
-        norm.z = mesh->mNormals[i].z;
+        if (mesh->HasNormals())
+        {
+            norm.x = mesh->mNormals[i].x;
+            norm.y = mesh->mNormals[i].y;
+            norm.z = mesh->mNormals[i].z;
+        } else {
+            norm.x = 0.0f;
+            norm.y = 0.0f;
+            norm.z = 0.0f;
+        }
 
         if (mesh->mTextureCoords[0])
         {
@@ -107,7 +114,7 @@ void Model::process_mesh(const aiMesh *mesh, const aiScene *scene)
 void Model::load_model() {
     Assimp::Importer importer{};
     const aiScene *scene =
-        importer.ReadFile(path_file, aiProcess_Triangulate | aiProcess_FlipUVs |
+        importer.ReadFile(path_file, aiProcess_Triangulate |
                                         aiProcess_GenSmoothNormals);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE ||
         !scene->mRootNode) {
@@ -183,6 +190,7 @@ void Model::load_model() {
 
 void Model::load_data_gpu()
 {
+    std::cout << "Vertices count: " << total_vertices << std::endl;
     GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
     GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
     glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,
@@ -208,7 +216,11 @@ void Model::draw()
         {
             materials[mesh.material_idx].diffuse_texture.bind(0);
         }
-        unsigned int offset = ind_offset + mesh.start_i * sizeof(unsigned int);
+        if (materials[mesh.material_idx].has_specular)
+        {
+            materials[mesh.material_idx].specular_texture.bind(1);
+        }
+        size_t offset = ind_offset + mesh.start_i * sizeof(unsigned int);
         glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(mesh.end_i - mesh.start_i), GL_UNSIGNED_INT,
                                  reinterpret_cast<void *>(offset), static_cast<GLint>(mesh.start_v));
     }

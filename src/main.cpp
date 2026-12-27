@@ -1,5 +1,6 @@
 #include "renderer.hpp"
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_oldnames.h>
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
@@ -9,7 +10,6 @@
 #include "shader.hpp"
 #include "model.hpp"
 #include "camera.hpp"
-
 
 bool SDLCALL on_window_resize(void *userdata, SDL_Event *event)
 {
@@ -34,8 +34,8 @@ int main()
     
     Shader shader{"./resources/triangle.vert", "./resources/triangle.frag"};
 
-    Model object { "./resources/backpack/backpack.obj" };
-    // Model object { "./resources/Sponza-master/sponza.obj" };
+    // Model object { "./resources/backpack/backpack.obj" };
+    Model object { "./resources/sponza/sponza.obj" };
 
     GLuint matUBO;
     struct Matrices {
@@ -70,45 +70,64 @@ int main()
                         {
                             run = false;
                         }
+                        if ((e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                            && e.button.button == SDL_BUTTON_LEFT)
+                        {
+                            SDL_SetWindowRelativeMouseMode(r.window, e.button.down);
+                        }
+                        if (e.type == SDL_EVENT_MOUSE_MOTION && (e.motion.state & SDL_BUTTON_LMASK))
+                        {
+                            cam.rotate(e.motion.xrel, e.motion.yrel);
+                        }
                     if (e.type == SDL_EVENT_KEY_DOWN)
                         {
                             if (e.key.key == SDLK_S)
                                 {
-                                    cam.pos += glm::vec3{0.0f, 0.0f, 0.3f};
+                                    cam.pos -= cam.front * 1.3f;
                                 }
                             if (e.key.key == SDLK_W)
                                 {
-                                    cam.pos += glm::vec3{0.0f, 0.0f, -0.3f};
+                                    cam.pos += cam.front * 1.3f;
                                 }
                             if (e.key.key == SDLK_A)
                                 {
-                                    cam.pos += glm::vec3{-0.3f, 0.0f, 0.0f};
+                                    cam.pos -= cam.right * 1.3f;
                                 }
                             if (e.key.key == SDLK_D)
                                 {
-                                    cam.pos += glm::vec3{0.3f, 0.0f, 0.0f};
+                                    cam.pos += cam.right * 1.3f;
                                 }
+                            if (e.key.key == SDLK_Q)
+                            {
+                                cam.pos += glm::vec3{0.0f, 1.3f, 0.0f};
+                            }
                             if (e.key.key == SDLK_ESCAPE)
                                 {
                                     run = false;
                                 }
+
                         }
+                    if (e.type == SDL_EVENT_MOUSE_WHEEL)
+                    {
+                        cam.zoom += e.wheel.y;
+                    }
                     
                 }
             ma = {ma.projection, glm::mat4{1.0f}, glm::mat4{1.0f}};
             ma.projection = glm::perspective(glm::radians(cam.zoom),
                                              static_cast<float>(width) / static_cast<float>(height),
-                                             0.1f, 100.0f
+                                             1.0f, 10000.0f
                                             );
             ma.view = cam.get_view_matrix();
             ma.model = glm::mat4(1.0f);
+            ma.pos = cam.pos;
             
             glNamedBufferSubData(matUBO, 0, sizeof(Matrices), &ma);
             GLuint blockIndex = glGetProgramResourceIndex(shader.id,
                                                           GL_UNIFORM_BLOCK, "MatrixBlock");
 
             glUniformBlockBinding(shader.id, blockIndex, 0);
-            glBindBufferBase(GL_UNIFORM_BUFFER, blockIndex, matUBO);
+            glBindBufferBase(GL_UNIFORM_BUFFER, 0, matUBO);
 
             glClearColor(0.11f, 0.14f, 0.18f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

@@ -32,4 +32,5 @@ struct Camera
                float pitch = pitch_default);
     void update_camera_vectors();
     glm::mat4 get_view_matrix();
+    void rotate(float dx, float dy);
 };

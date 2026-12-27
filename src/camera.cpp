@@ -34,3 +34,10 @@ glm::mat4 Camera::get_view_matrix()
 {
     return glm::lookAt(pos, pos + front, up);
 }
+
+void Camera::rotate(float dx, float dy)
+{
+    yaw += dx * mouse_sensitivity;
+    pitch = glm::clamp(pitch - dy * mouse_sensitivity, -89.0f, 89.0f);
+    update_camera_vectors();
+}

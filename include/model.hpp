@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
@@ -43,10 +44,11 @@ struct Model
     std::vector<unsigned int> indices;
     std::vector<Material> materials;
     std::vector<Mesh> meshes;
+    size_t total_vertices = 0;
 
 
 
-    Model(const std::string& path_file, const float scale = 0.1f, const int numVAO = 1, const int numVBO = 1);
+    Model(const std::string& path_file, const float scale = 1.0f, const int numVAO = 1, const int numVBO = 1);
     void load_model();
     void process_node( const aiNode *node, const aiScene *scene );
     void process_mesh( const aiMesh *mesh, const aiScene *scene );
