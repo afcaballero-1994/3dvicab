@@ -20,11 +20,7 @@ Vertex::Vertex(const glm::vec3 &pos, const glm::vec3 &col,
 
 Model::Model( const std::string& path_file, const float scale, const int numVAO, const int numVBO ) : numVAO(numVAO), numVBO(numVBO), scale(scale), path_file( path_file )
 {
-    glCreateVertexArrays(numVAO, &VAO);
-    glCreateBuffers(numVBO, &VBO);
     dir_path = std::filesystem::path(path_file).parent_path();
-    load_model();
-    load_data_gpu();
 }
 
 std::optional<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const char *type_name, const std::filesystem::path& dir)
@@ -188,26 +184,10 @@ void Model::load_model() {
     }
 }
 
-void Model::load_data_gpu()
-{
-    std::cout << "Vertices count: " << total_vertices << std::endl;
-    GLsizeiptr ver_len = GLsizeiptr(sizeof(Vertex) * vertices.size());
-    GLsizeiptr ind_len = GLsizeiptr(sizeof(indices[0]) * indices.size());
-    glNamedBufferStorage(VBO, GLsizeiptr(ver_len + ind_len), nullptr,
-                         GL_DYNAMIC_STORAGE_BIT);
-    
-    glNamedBufferSubData(VBO, 0, ver_len, vertices.data());
-    glNamedBufferSubData(VBO, ver_len, ind_len, indices.data());
-
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
-    glVertexArrayElementBuffer(VAO, VBO);
-}
 
 
 void Model::draw()
 {
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, VBO);
-    glBindVertexArray(VAO);
     unsigned long ind_offset = sizeof(Vertex) * vertices.size();
 
     for (const Mesh& mesh : meshes)
@@ -228,6 +208,4 @@ void Model::draw()
 
 void Model::destroy()
 {
-    glDeleteVertexArrays(numVAO, &VAO);
-    glDeleteBuffers(numVBO, &VBO);
 }

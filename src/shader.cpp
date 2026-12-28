@@ -15,7 +15,7 @@ std::string read_text_file(const std::string& path) {
 
     return output;
 }
-
+Shader::Shader(){};
 Shader::Shader(const std::string& vertex_path, const std::string& fragment_path) {
     std::string vert_src { read_text_file(vertex_path) };
     std::string frag_src { read_text_file(fragment_path) };

@@ -3,13 +3,19 @@
 layout (std140) uniform  Material
 {
   vec3 diffuse_color;
-  vec3 specular_color;
-  vec3 ambient_color;
-  vec3 emissive_color;
   float shininess;
+
+  vec3 specular_color;
   float opacity;
+
+  vec3 ambient_color;
   float refraction;
+
+  vec3 emissive_color;
+  float padding;
+
   bool has_diffuse;
+  bool has_specular;
 };
 
 
@@ -34,7 +40,7 @@ vec2 uv = gl_FragCoord.xy / iResolution;
 void main() {
 
   vec4 diff_texture = texture(Tex1, ftex_coords);
-  if (diff_texture.a < 0.5)
+  if (diff_texture.a < 0.2)
   {
     discard;
   }

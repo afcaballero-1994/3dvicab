@@ -34,7 +34,6 @@ struct Mesh
 
 struct Model
 {
-    unsigned int VBO, VAO;
     int numVAO, numVBO;
 
     float scale;
@@ -52,7 +51,6 @@ struct Model
     void load_model();
     void process_node( const aiNode *node, const aiScene *scene );
     void process_mesh( const aiMesh *mesh, const aiScene *scene );
-    void load_data_gpu();
     void draw();
     void destroy();
 };
